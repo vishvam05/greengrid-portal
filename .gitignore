@@ -1,0 +1,9 @@
+node_modules/
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+tfplan
+*.pem
+*.key
+ansible/inventory.ini
