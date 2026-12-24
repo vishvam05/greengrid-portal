@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GreenGrid Solar Farm Operations Portal</title>
+<style>
+  body{font-family:system-ui,sans-serif;max-width:800px;margin:2rem auto;padding:0 1rem;background:#f6f8f6;color:#1d2b22}
+  .cards{display:flex;gap:1rem;flex-wrap:wrap}
+  .card{background:#fff;padding:1rem;border-radius:8px;flex:1;min-width:160px}
+  table{width:100%;border-collapse:collapse;background:#fff;margin-top:1rem}
+  th,td{padding:.6rem;border-bottom:1px solid #ddd;text-align:left}
+  .Operational{color:#137333}.Warning{color:#b06000}.Offline{color:#c5221f}
+</style>
+</head>
+<body>
+<h1>GreenGrid Solar Farm Operations Portal</h1>
+<p>Application version: <b id="version">-</b> | Application health: <b id="health">-</b></p>
+<div class="cards">
+  <div class="card">Total facilities<h2 id="total">-</h2></div>
+  <div class="card">Total generation<h2 id="generation">-</h2></div>
+  <div class="card">Facilities offline<h2 id="offline">-</h2></div>
+</div>
+<table>
+  <thead><tr><th>Solar facility</th><th>Generation</th><th>Target</th><th>Status</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+<script>
+const set = (id, v) => document.getElementById(id).textContent = v;
+fetch('/health').then(r => r.json()).then(h => { set('version', h.version); set('health', h.status); });
+fetch('/api/facilities').then(r => r.json()).then(({ facilities, summary }) => {
+  set('total', summary.totalFacilities);
+  set('generation', summary.totalGeneration + ' kW');
+  set('offline', summary.facilitiesOffline);
+  document.getElementById('rows').innerHTML = facilities.map(f =>
+    `<tr><td>${f.name}</td><td>${f.generation} kW</td><td>${f.target} kW</td><td class="${f.status}">${f.status}</td></tr>`).join('');
+});
+</script>
+</body>
+</html>

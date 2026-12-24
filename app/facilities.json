@@ -1,0 +1,5 @@
+[
+  { "name": "Coimbatore Solar Park", "generation": 480, "target": 500, "status": "Operational" },
+  { "name": "Madurai Solar Park", "generation": 210, "target": 350, "status": "Warning" },
+  { "name": "Tirunelveli Solar Park", "generation": 0, "target": 400, "status": "Offline" }
+]

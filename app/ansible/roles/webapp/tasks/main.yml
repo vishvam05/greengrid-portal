@@ -1,0 +1,66 @@
+- name: Install OS packages
+  ansible.builtin.apt:
+    name: [docker.io, curl, cron, rsyslog]
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Install AWS CLI
+  ansible.builtin.command: snap install aws-cli --classic
+  args:
+    creates: /snap/bin/aws
+
+- name: Start required services
+  ansible.builtin.service:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+  loop: [docker, cron, rsyslog]
+
+- name: Create folders
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0750"
+  loop: [/opt/greengrid, /etc/greengrid]
+
+- name: App configuration (kept outside source code)
+  ansible.builtin.template:
+    src: app.env.j2
+    dest: /etc/greengrid/app.env
+    mode: "0640"
+
+- name: Install deploy, health check and backup scripts
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/opt/greengrid/{{ item }}"
+    mode: "0750"
+  loop: [deploy.sh, healthcheck.sh, backup.sh]
+
+- name: Run health check every minute
+  ansible.builtin.cron:
+    name: greengrid-healthcheck
+    job: /opt/greengrid/healthcheck.sh
+
+- name: Download CloudWatch agent
+  ansible.builtin.get_url:
+    url: https://amazoncloudwatch-agent.s3.amazonaws.com/ubuntu/amd64/latest/amazon-cloudwatch-agent.deb
+    dest: /tmp/cwagent.deb
+    mode: "0644"
+
+- name: Install CloudWatch agent
+  ansible.builtin.apt:
+    deb: /tmp/cwagent.deb
+
+- name: Configure system log collection
+  ansible.builtin.template:
+    src: cwagent.json.j2
+    dest: /opt/greengrid/cwagent.json
+    mode: "0644"
+  register: cwconfig
+
+- name: Apply CloudWatch agent configuration
+  ansible.builtin.command: >
+    /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl
+    -a fetch-config -m ec2 -s -c file:/opt/greengrid/cwagent.json
+  when: cwconfig.changed

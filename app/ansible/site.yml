@@ -1,0 +1,8 @@
+- name: Configure GreenGrid web server
+  hosts: web
+  become: true
+  vars:
+    aws_region: ap-south-1
+    # pass with: -e ecr_url=... -e backup_bucket=...
+  roles:
+    - webapp

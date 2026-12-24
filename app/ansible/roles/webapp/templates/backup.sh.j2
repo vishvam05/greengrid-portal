@@ -1,0 +1,7 @@
+#!/bin/bash
+set -euo pipefail
+export PATH=$PATH:/snap/bin
+FILE="greengrid-config-$(date +%Y%m%d-%H%M%S).tar.gz"
+tar -czf "/tmp/$FILE" -C / etc/greengrid opt/greengrid
+aws s3 cp "/tmp/$FILE" "s3://{{ backup_bucket }}/$FILE"
+echo "Backup uploaded: $FILE"

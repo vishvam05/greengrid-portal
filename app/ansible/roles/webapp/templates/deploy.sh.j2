@@ -1,0 +1,19 @@
+#!/bin/bash
+# usage: deploy.sh <version> [true = simulate failure]
+set -euo pipefail
+export PATH=$PATH:/snap/bin
+VERSION="$1"
+BREAK="${2:-false}"
+REPO="{{ ecr_url }}"
+
+aws ecr get-login-password --region {{ aws_region }} | docker login --username AWS --password-stdin "${REPO%%/*}"
+docker pull "$REPO:$VERSION"
+docker rm -f portal 2>/dev/null || true
+docker run -d --name portal --restart unless-stopped -p 80:3000 \
+  --env-file /etc/greengrid/app.env -e APP_VERSION="$VERSION" -e BREAK_APP="$BREAK" \
+  --log-driver awslogs --log-opt awslogs-region={{ aws_region }} \
+  --log-opt awslogs-group=/greengrid/app --log-opt awslogs-stream=portal \
+  "$REPO:$VERSION"
+echo "$VERSION" > /opt/greengrid/current_version
+docker image prune -af >/dev/null
+echo "Deployed $VERSION"

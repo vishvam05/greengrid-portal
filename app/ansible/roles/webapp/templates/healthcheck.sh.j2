@@ -1,0 +1,4 @@
+#!/bin/bash
+export PATH=$PATH:/snap/bin
+if curl -fsS --max-time 5 http://127.0.0.1/health >/dev/null; then V=1; else V=0; fi
+aws cloudwatch put-metric-data --region {{ aws_region }} --namespace GreenGrid --metric-name Healthy --value $V
